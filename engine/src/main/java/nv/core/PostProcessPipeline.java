@@ -343,7 +343,7 @@ public final class PostProcessPipeline implements AutoCloseable {
         try (InputStream is = getClass().getResourceAsStream(resourcePath)) {
             if (is == null) {
                 throw new EngineEx("Unable to find compiled shader file in: " + resourcePath +
-                        "\nCheck that the .spv files are correctly placed in src/main/resources/shaders/");
+                        "\nCheck that the engine's .spv resources are available on the classpath.");
             }
             return is.readAllBytes();
         } catch (IOException e) {

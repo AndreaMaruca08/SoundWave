@@ -85,7 +85,28 @@ public final class DynamicVertexBuffer implements AutoCloseable {
                     "Vertices (" + requiredSize + " bytes) exceed the buffer capacity (" + bufferSize + " bytes)!");
         }
         mappedFloatBuffer.clear();
-        mappedFloatBuffer.put(vertices, 0, floatCount);
+        if (floatCount > 0) {
+            mappedFloatBuffer.put(vertices, 0, floatCount);
+        }
+    }
+
+    /**
+     * Uploads two contiguous vertex slices directly to the mapped GPU buffer without an intermediate merge array.
+     */
+    public void update(float[] first, int firstFloatCount, float[] second, int secondFloatCount) {
+        long totalFloats = (long) firstFloatCount + secondFloatCount;
+        long requiredSize = totalFloats * Float.BYTES;
+        if (requiredSize > bufferSize) {
+            throw new EngineEx(
+                    "Vertices (" + requiredSize + " bytes) exceed the buffer capacity (" + bufferSize + " bytes)!");
+        }
+        mappedFloatBuffer.clear();
+        if (firstFloatCount > 0) {
+            mappedFloatBuffer.put(first, 0, firstFloatCount);
+        }
+        if (secondFloatCount > 0) {
+            mappedFloatBuffer.put(second, 0, secondFloatCount);
+        }
     }
 
     public long getHandle() {

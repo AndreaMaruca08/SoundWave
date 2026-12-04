@@ -132,13 +132,20 @@ public class NvPixelGraphic extends NvGraphic {
         float rScaled = cachedIsHUD ? radius : radius * camera.zoom;
         setVertex(dynamicVertices, 0, cx, cy, r, g, b, wu, wv, 0f, a);
 
-        for (int i = 0; i < accuracy; i++) {
-            float angle = (float) (i * TWO_PI / accuracy);
+        double step = TWO_PI / accuracy;
+        float cosStep = (float) Math.cos(step);
+        float sinStep = (float) Math.sin(step);
+        float lx = rScaled;
+        float ly = 0f;
 
+        for (int i = 0; i < accuracy; i++) {
             int vi = i + 1;
-            float lx = (float) Math.cos(angle) * rScaled;
-            float ly = (float) Math.sin(angle) * rScaled;
             setVertex(dynamicVertices, vi, cx + lx, cy + ly, r, g, b, wu, wv, 0f, a);
+
+            float nextLx = lx * cosStep - ly * sinStep;
+            float nextLy = lx * sinStep + ly * cosStep;
+            lx = nextLx;
+            ly = nextLy;
 
             int idx = i * 3;
             int cur = i + 1;
@@ -383,10 +390,12 @@ public class NvPixelGraphic extends NvGraphic {
 
     private void ensureDynamicCapacity(int vertexFloatCount, int indexCount) {
         if (dynamicVertices.length < vertexFloatCount) {
-            dynamicVertices = Arrays.copyOf(dynamicVertices, vertexFloatCount);
+            int newLen = Math.max(dynamicVertices.length * 2, vertexFloatCount);
+            dynamicVertices = Arrays.copyOf(dynamicVertices, newLen);
         }
         if (dynamicIndices.length < indexCount) {
-            dynamicIndices = Arrays.copyOf(dynamicIndices, indexCount);
+            int newLen = Math.max(dynamicIndices.length * 2, indexCount);
+            dynamicIndices = Arrays.copyOf(dynamicIndices, newLen);
         }
     }
 }

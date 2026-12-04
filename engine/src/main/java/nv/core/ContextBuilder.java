@@ -19,11 +19,11 @@ public final class ContextBuilder {
     }
 
     public ContextBuilder(String name, boolean windowResizable, Dimension windowSize){
-        ctx = NvContext.createInstance(name, windowResizable);
+        ctx = NvContext.createInstance(name, windowResizable, windowSize);
     }
 
     public ContextBuilder(String name, boolean windowResizable, Dimension windowSize, int vertexBufferSize, int indicesBufferSize){
-        ctx = NvContext.createInstance(name, windowResizable);
+        ctx = NvContext.createInstance(name, windowResizable, windowSize, vertexBufferSize, indicesBufferSize);
     }
 
     public ContextBuilder(String name){

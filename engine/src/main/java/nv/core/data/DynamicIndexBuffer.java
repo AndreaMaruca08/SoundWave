@@ -86,9 +86,32 @@ public final class DynamicIndexBuffer implements AutoCloseable {
         }
 
         mappedIntBuffer.clear();
-        mappedIntBuffer.put(indices, 0, indexCount);
+        if (indexCount > 0) {
+            mappedIntBuffer.put(indices, 0, indexCount);
+        }
 
         return indexCount;
+    }
+
+    /**
+     * Uploads two contiguous index slices directly to the mapped GPU buffer without an intermediate merge array.
+     */
+    public int update(int[] first, int firstCount, int[] second, int secondCount) {
+        int totalCount = firstCount + secondCount;
+        if (totalCount > maxIndexCount) {
+            throw new EngineEx(
+                    "Indices (" + totalCount + ") exceed the buffer capacity (" + maxIndexCount + ")!");
+        }
+
+        mappedIntBuffer.clear();
+        if (firstCount > 0) {
+            mappedIntBuffer.put(first, 0, firstCount);
+        }
+        if (secondCount > 0) {
+            mappedIntBuffer.put(second, 0, secondCount);
+        }
+
+        return totalCount;
     }
 
     public int getMaxIndexCount() {

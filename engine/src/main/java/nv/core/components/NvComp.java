@@ -285,20 +285,26 @@ public abstract class NvComp implements Updatable, Drawable {
     public void handleHover(int mouseX, int mouseY){
         boolean hoveredNow = isInside(mouseX, mouseY);
         if(!hoveredNow) {
-            if (isHovered) {
-                isHovered = false;
-                markDirty();
-            }
+            clearHover();
             return;
+        }
+        if (!isHovered || hoveredX != mouseX || hoveredY != mouseY) {
+            isHovered = true;
+            markDirty();
         }
         this.hoveredX = mouseX;
         this.hoveredY = mouseY;
         for(NvComp child : children)
             child.handleHover(mouseX, mouseY);
-        if (!isHovered) {
-            isHovered = true;
+    }
+
+    private void clearHover() {
+        if (isHovered) {
+            isHovered = false;
             markDirty();
         }
+        for (NvComp child : children)
+            child.clearHover();
     }
 
     public void tick(float dt){

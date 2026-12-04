@@ -70,12 +70,6 @@ public abstract class NvGraphic implements AppendableGeometry {
     private float cachedSin = 0;
     private float lastCachedRotation = Float.NaN;
 
-    private final float[] batchVertices = new float[65536 * FLOATS_PER_VERTEX];
-    private final int[] batchIndices = new int[65536];
-    private int batchVertexCount = 0;
-    private int batchIndexCount = 0;
-    private static final int BATCH_THRESHOLD = 32768;
-
     private boolean batchMode = false;
 
     public static NvCamera camera = new NvCamera(0,0,1);
@@ -109,8 +103,6 @@ public abstract class NvGraphic implements AppendableGeometry {
         this.indexCount = 0;
         this.imageVertexFloatCount = 0;
         this.imageIndexCount = 0;
-        this.batchVertexCount = 0;
-        this.batchIndexCount = 0;
         this.batchMode = false;
         this.a = 1f;
     }
@@ -222,14 +214,6 @@ public abstract class NvGraphic implements AppendableGeometry {
 
     @Override
     public void append(float[] newVertices, int vertexFloatCount, int[] newIndices, int indexCount) {
-        if (batchMode) {
-            appendToBatch(newVertices, vertexFloatCount, newIndices, indexCount);
-        } else {
-            appendDirectly(newVertices, vertexFloatCount, newIndices, indexCount);
-        }
-    }
-
-    private void appendDirectly(float[] newVertices, int vertexFloatCount, int[] newIndices, int indexCount) {
         int vertexOffset = this.vertexFloatCount / FLOATS_PER_VERTEX;
 
         ensureCapacity(this.vertexFloatCount + vertexFloatCount, this.indexCount + indexCount, false);
@@ -244,41 +228,12 @@ public abstract class NvGraphic implements AppendableGeometry {
         this.indexCount += indexCount;
     }
 
-    private void appendToBatch(float[] newVertices, int vertexFloatCount, int[] newIndices, int indexCount) {
-        if (batchVertexCount + vertexFloatCount > BATCH_THRESHOLD) {
-            flushBatch();
-        }
-
-        int vertexOffset = batchVertexCount / FLOATS_PER_VERTEX;
-
-        System.arraycopy(newVertices, 0, batchVertices, batchVertexCount, vertexFloatCount);
-
-        for (int i = 0; i < indexCount; i++) {
-            batchIndices[batchIndexCount + i] = newIndices[i] + vertexOffset;
-        }
-
-        batchVertexCount += vertexFloatCount;
-        batchIndexCount += indexCount;
-    }
-
     public void beginBatch() {
-        if (batchMode) return;
         batchMode = true;
-        batchVertexCount = 0;
-        batchIndexCount = 0;
     }
 
     public void endBatch() {
-        if (!batchMode) return;
-        flushBatch();
         batchMode = false;
-    }
-
-    private void flushBatch() {
-        if (batchVertexCount == 0) return;
-        appendDirectly(batchVertices, batchVertexCount, batchIndices, batchIndexCount);
-        batchVertexCount = 0;
-        batchIndexCount = 0;
     }
 
     public void batchDrawOval(float x, float y, float radius, int accuracy, float r, float g, float b, AppendableGeometry comp) {
@@ -328,7 +283,7 @@ public abstract class NvGraphic implements AppendableGeometry {
     protected void appendImageGeometry(float[] newVertices, int vertexFloatCount, int[] newIndices, int indexCount) {
         int vertexOffset = imageVertexFloatCount / FLOATS_PER_VERTEX;
 
-        ensureCapacity(this.vertexFloatCount, this.indexCount, true);
+        ensureCapacity(vertexFloatCount, indexCount, true);
 
         System.arraycopy(newVertices, 0, imageVertices, imageVertexFloatCount, vertexFloatCount);
 
@@ -484,6 +439,22 @@ public abstract class NvGraphic implements AppendableGeometry {
     }
 
     public abstract void drawText(String text, float textX, float textY, float fontScale, AppendableGeometry comp);
+    public float getTextWidth(String text) {
+        float width = 0;
+        for (int i = 0; i < text.length(); i++) {
+            width += fontAtlas.getGlyph(text.charAt(i)).advance;
+        }
+        return width;
+    }
+
+    public float getTextHeight(String text) {
+        float height = 0;
+        for (int i = 0; i < text.length(); i++) {
+            height = Math.max(height, fontAtlas.getGlyph(text.charAt(i)).height);
+        }
+        return height;
+    }
+
     public void drawText(String text, float textX, float textY) {
         drawText(text, textX, textY, 1.0f, this);
     }
@@ -508,6 +479,26 @@ public abstract class NvGraphic implements AppendableGeometry {
 
     public void drawRectBorder(float x, float y, float w, float h, float thickness) {
         drawRectBorder(x, y, w, h, thickness, r, g, b);
+    }
+
+    /** Returns the backing vertex array without copying; valid floats are {@code [0, getVertexFloatCount())}. */
+    public float[] getVerticesArray() {
+        return vertices;
+    }
+
+    /** Returns the backing index array without copying; valid indices are {@code [0, getIndexCount())}. */
+    public int[] getIndicesArray() {
+        return indices;
+    }
+
+    /** Returns the backing image vertex array without copying; valid floats are {@code [0, getImageVertexFloatCount())}. */
+    public float[] getImageVerticesArray() {
+        return imageVertices;
+    }
+
+    /** Returns the backing image index array without copying; valid indices are {@code [0, getImageIndexCount())}. */
+    public int[] getImageIndicesArray() {
+        return imageIndices;
     }
 
     public float[] getVertices(){

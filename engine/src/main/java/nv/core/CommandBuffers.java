@@ -174,6 +174,34 @@ public final class CommandBuffers {
             int width,
             int height
     ) {
+        recordDual(
+                bgColor, renderPass, framebuffer,
+                graphicsPipelineHandle, graphicsPipelineLayoutHandle,
+                texturePipelineHandle, texturePipelineLayoutHandle,
+                vertexBufferHandle, indexBufferHandle,
+                graphicsIndexCount, imageIndexCount, imageIndexOffset, 0,
+                descriptorSet, width, height
+        );
+    }
+
+    public void recordDual(
+            float[] bgColor,
+            long renderPass,
+            long framebuffer,
+            long graphicsPipelineHandle,
+            long graphicsPipelineLayoutHandle,
+            long texturePipelineHandle,
+            long texturePipelineLayoutHandle,
+            long vertexBufferHandle,
+            long indexBufferHandle,
+            int graphicsIndexCount,
+            int imageIndexCount,
+            int imageIndexOffset,
+            int imageVertexOffset,
+            long descriptorSet,
+            int width,
+            int height
+    ) {
 
         VkCommandBuffer commandBuffer = commandBuffers[0];
 
@@ -278,7 +306,7 @@ public final class CommandBuffers {
                             imageIndexCount,
                             1,
                             imageIndexOffset,
-                            0,
+                            imageVertexOffset,
                             0
                     );
                 }
@@ -308,6 +336,43 @@ public final class CommandBuffers {
             int graphicsIndexCount,
             int imageIndexCount,
             int imageIndexOffset,
+            long descriptorSet,
+            long sourceImageHandle,
+            long destinationImageHandle,
+            int width,
+            int height,
+            int swapchainWidth,
+            int swapchainHeight,
+            boolean pixelPerfect,
+            boolean sourceImageInitialized
+    ) {
+        recordOffscreen(
+                imageIndex, bgColor, renderPass, framebuffer,
+                pipelineHandle, pipelineLayoutHandle,
+                texturePipelineHandle, texturePipelineLayoutHandle,
+                vertexBufferHandle, indexBufferHandle,
+                graphicsIndexCount, imageIndexCount, imageIndexOffset, 0,
+                descriptorSet, sourceImageHandle, destinationImageHandle,
+                width, height, swapchainWidth, swapchainHeight,
+                pixelPerfect, sourceImageInitialized
+        );
+    }
+
+    public void recordOffscreen(
+            int imageIndex,
+            float[] bgColor,
+            long renderPass,
+            long framebuffer,
+            long pipelineHandle,
+            long pipelineLayoutHandle,
+            long texturePipelineHandle,
+            long texturePipelineLayoutHandle,
+            long vertexBufferHandle,
+            long indexBufferHandle,
+            int graphicsIndexCount,
+            int imageIndexCount,
+            int imageIndexOffset,
+            int imageVertexOffset,
             long descriptorSet,
             long sourceImageHandle,
             long destinationImageHandle,
@@ -500,7 +565,7 @@ public final class CommandBuffers {
                             imageIndexCount,
                             1,
                             imageIndexOffset,
-                            0,
+                            imageVertexOffset,
                             0
                     );
                 }
@@ -741,6 +806,44 @@ public final class CommandBuffers {
             PostProcessSettings postProcessSettings,
             float time
     ) {
+        recordWithPostProcess(
+                imageIndex, bgColor, renderPass, framebuffer,
+                pipelineHandle, pipelineLayoutHandle,
+                texturePipelineHandle, texturePipelineLayoutHandle,
+                vertexBufferHandle, indexBufferHandle,
+                graphicsIndexCount, imageIndexCount, imageIndexOffset, 0,
+                descriptorSet, sourceImageHandle,
+                width, height, swapchainWidth, swapchainHeight,
+                sourceImageInitialized, postProcessPipeline, postProcessSettings, time
+        );
+    }
+
+    public void recordWithPostProcess(
+            int imageIndex,
+            float[] bgColor,
+            long renderPass,
+            long framebuffer,
+            long pipelineHandle,
+            long pipelineLayoutHandle,
+            long texturePipelineHandle,
+            long texturePipelineLayoutHandle,
+            long vertexBufferHandle,
+            long indexBufferHandle,
+            int graphicsIndexCount,
+            int imageIndexCount,
+            int imageIndexOffset,
+            int imageVertexOffset,
+            long descriptorSet,
+            long sourceImageHandle,
+            int width,
+            int height,
+            int swapchainWidth,
+            int swapchainHeight,
+            boolean sourceImageInitialized,
+            PostProcessPipeline postProcessPipeline,
+            PostProcessSettings postProcessSettings,
+            float time
+    ) {
 
         VkCommandBuffer commandBuffer = commandBuffers[imageIndex];
 
@@ -894,7 +997,7 @@ public final class CommandBuffers {
                             imageIndexCount,
                             1,
                             imageIndexOffset,
-                            0,
+                            imageVertexOffset,
                             0
                     );
                 }

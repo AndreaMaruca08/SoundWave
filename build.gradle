@@ -14,7 +14,7 @@ plugins {
 }
 
 group = 'not specified'
-version = '1.6'
+version = '1.0' // version of your program
 
 project.ext.lwjglVersion = "3.4.2"
 project.ext.currentOs = org.gradle.internal.os.OperatingSystem.current()
@@ -48,6 +48,8 @@ repositories {
 //Put your project dependencies here
 dependencies {
     implementation project(':engine') //do not remove or change
+    implementation "org.lwjgl:lwjgl-tinyfd:$lwjglVersion"
+    runtimeOnly "org.lwjgl:lwjgl-tinyfd::$lwjglNatives"
 
     implementation 'com.googlecode.soundlibs:mp3spi:1.9.5.4'
     implementation "com.googlecode.soundlibs:vorbisspi:1.0.3.3"
@@ -80,7 +82,7 @@ tasks.named('jar') {
     }
 }
 
-project.ext.lwjglModules = ['lwjgl', 'lwjgl-glfw', 'lwjgl-openal', 'lwjgl-stb']
+project.ext.lwjglModules = ['lwjgl', 'lwjgl-glfw', 'lwjgl-openal', 'lwjgl-stb', 'lwjgl-tinyfd']
 
 Configuration makeNativesConfig(String platform) {
     def safeName = "natives_${platform.replace('-', '_')}"
@@ -174,6 +176,22 @@ tasks.register('nvBuild') {
         println '✅ Build completed for every platform'
         println '📦 Output in: ' + layout.buildDirectory.dir('libs').get().asFile.absolutePath
     }
+}
+
+tasks.register('nvBenchmark', JavaExec) {
+    group = 'nv bench'
+    classpath = sourceSets.main.runtimeClasspath + project(':engine').sourceSets.main.output
+
+    mainClass = 'BenchmarkMain'
+
+    if (project.ext.currentOs.isMacOsX()) {
+        jvmArgs += ['-XstartOnFirstThread']
+    }
+
+    jvmArgs += [
+            '--enable-native-access=ALL-UNNAMED',
+            '--sun-misc-unsafe-memory-access=allow'
+    ]
 }
 
 tasks.register('testEngine') {
@@ -411,6 +429,34 @@ registerJpackageTask('nvPackageMac', 'macos-arm64', tasks.named('nvBuildMac').ge
 
 tasks.named('nvPackageMac').configure {
     dependsOn 'generateIcns'
+
+    doLast {
+        def appDir = file("${project.ext.distDir}/${project.name}.app")
+        def plistFile = file("${appDir}/Contents/Info.plist")
+        if (!plistFile.exists()) {
+            return
+        }
+
+        def runCmd = { List cmd ->
+            def cmdStrings = cmd.collect { it.toString() }
+            def process = new ProcessBuilder(cmdStrings)
+                    .redirectErrorStream(true)
+                    .start()
+            def output = process.inputStream.text
+            def exitCode = process.waitFor()
+            if (exitCode != 0) {
+                throw new GradleException("Comando fallito (${cmdStrings.join(' ')}):\n${output}")
+            }
+        }
+
+        runCmd(['plutil', '-replace', 'LSApplicationCategoryType', '-string', 'public.app-category.games', plistFile.absolutePath])
+        runCmd(['plutil', '-replace', 'LSSupportsGameMode', '-bool', 'YES', plistFile.absolutePath])
+
+        // Re-sign the .app bundle so the ad-hoc signature remains valid after editing Info.plist
+        runCmd(['codesign', '--force', '--deep', '--sign', '-', appDir.absolutePath])
+
+        println "✅ [nvPackageMac] Aggiornato Info.plist con Game Mode (LSApplicationCategoryType + LSSupportsGameMode)"
+    }
 }
 
 
@@ -453,13 +499,12 @@ launch4j {
     icon = "${project.projectDir}/src/main/resources/gameicon/gameIcon.ico"
     jvmOptions = [
             '--enable-native-access=ALL-UNNAMED',
-            '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
-            '--add-opens', 'java.base/sun.misc=ALL-UNNAMED'
+            '--add-opens=java.base/java.lang=ALL-UNNAMED',
+            '--add-opens=java.base/sun.misc=ALL-UNNAMED'
     ]
     outputDir = "dist/${project.name}"
     libraryDir = '.'
 }
-
 tasks.named('createExe') {
     group = 'nv package'
     description = 'Genera MyApp.exe da nvBuildWindows tramite Launch4j (funziona da qualsiasi OS)'

@@ -124,13 +124,15 @@ public class NvCont extends NvRgbComp {
     public void tickAllComponents(float dt) {
         int n = allComponents.size();
 
-        for (NvComp allComponent : allComponents) {
-            allComponent.tick(dt);
+        for (int i = 0; i < n; i++) {
+            allComponents.get(i).tick(dt);
         }
 
         toDestroy.clear();
 
-        for (NvComp comp : allComponents) {
+        for (int i = 0; i < allComponents.size(); i++) {
+            NvComp comp = allComponents.get(i);
+
             if (comp.shouldGetDestroyed) {
                 toDestroy.add(comp);
             }

@@ -26,6 +26,7 @@ public class WavePlayer extends NvComp {
 
     private int DISPLAY_SAMPLES = 2048;
     private final Microphone mic;
+    private final NvComp displayArea;
 
     private final HudLabel title;
     private final HudLabel durationLabel;
@@ -65,6 +66,7 @@ public class WavePlayer extends NvComp {
             KeyboardListener listener
     ) {
         super(x, y, w, h);
+        this.displayArea = createDisplayArea(x, y, w, h);
         this.mic = microphone;
         this.filePaths = new String[]{};
         this.maxDurationMs = 0;
@@ -101,6 +103,7 @@ public class WavePlayer extends NvComp {
             KeyboardListener keyboardListener
     ) {
         super(x, y, w, h);
+        this.displayArea = createDisplayArea(x, y, w, h);
         this.categoryLabels = new java.util.ArrayList<>();
         this.titles = new java.util.ArrayList<>();
         this.columnButtons = new java.util.ArrayList<>();
@@ -188,6 +191,30 @@ public class WavePlayer extends NvComp {
         addChild(durationLabel);
         this.mic = null;
         init();
+
+        int left = Math.min(x, baseColX - (categories.size() - 1) * (colWidth + colGap));
+        int right = Math.max(x + w, baseColX + colWidth);
+        int top = Math.min(y, 0);
+        int bottom = Math.max(y + h, searchFieldHeight + 15 + headerHeight);
+        for (List<TitleButton> column : columnButtons) {
+            for (TitleButton button : column) {
+                bottom = Math.max(bottom, (int) (button.getY() + button.getH()));
+            }
+        }
+        setX(left);
+        setY(top);
+        setW(right - left);
+        setH(bottom - top);
+    }
+
+    private static NvComp createDisplayArea(int x, int y, int w, int h) {
+        return new NvComp(x, y, w, h) {
+            @Override
+            public void update(float dt) {}
+
+            @Override
+            public void drawIntern(NvGraphic g) {}
+        };
     }
 
     private String sanitize(String p, int amount){
@@ -491,6 +518,7 @@ public class WavePlayer extends NvComp {
         }
 
 
-        renderers[currentRenderer].render(g, waveBuffer, getW(), getH()*0.8f, currentTime);
+        g.setComponent(displayArea);
+        renderers[currentRenderer].render(g, waveBuffer, displayArea.getW(), displayArea.getH()*0.8f, currentTime);
     }
 }
